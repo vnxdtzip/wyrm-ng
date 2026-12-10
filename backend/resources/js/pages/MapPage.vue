@@ -79,9 +79,14 @@ usePolling(async () => {
 
 onMounted(() => {
     map.value = L.map(mapEl.value, { zoomControl: true }).setView([-14.235, -51.925], 4); // Brazil
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    // Dark basemap (CARTO dark_all) to match the panel theme — real dark tiles
+    // instead of CSS-inverting the light OSM tiles.
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20,
+        subdomains: 'abcd',
+        detectRetina: true,
+        attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
     }).addTo(map.value);
     render();
 });

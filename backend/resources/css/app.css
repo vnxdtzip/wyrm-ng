@@ -186,16 +186,53 @@
     }
 }
 
-/* Leaflet: darken OSM tiles to fit the theme; leave markers/controls untouched. */
+/* Leaflet: dark CARTO basemap already fits the theme; style the chrome to match. */
 .leaflet-container {
     font: inherit;
     background: #000;
-}
-.leaflet-tile {
-    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.8);
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
     background: #121215;
     color: #ededf1;
+}
+/* Device hover cards (tooltips) */
+.leaflet-tooltip {
+    background: #121215;
+    border: 1px solid #2b2b33;
+    color: #ededf1;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.leaflet-tooltip-top::before {
+    border-top-color: #2b2b33;
+}
+.leaflet-tooltip-bottom::before {
+    border-bottom-color: #2b2b33;
+}
+.leaflet-tooltip-left::before {
+    border-left-color: #2b2b33;
+}
+.leaflet-tooltip-right::before {
+    border-right-color: #2b2b33;
+}
+/* Zoom buttons */
+.leaflet-bar {
+    border: 1px solid #2b2b33;
+}
+.leaflet-bar a,
+.leaflet-bar a:hover {
+    background: #1a1a1f;
+    color: #ededf1;
+    border-bottom-color: #2b2b33;
+}
+.leaflet-bar a:hover {
+    background: #2b2b33;
+}
+/* Attribution bar */
+.leaflet-control-attribution {
+    background: rgba(0, 0, 0, 0.6);
+    color: #8c8c98;
+}
+.leaflet-control-attribution a {
+    color: #b8b8c0;
 }
