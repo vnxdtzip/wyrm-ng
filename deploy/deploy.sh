@@ -38,6 +38,12 @@ if [ ! -f "$CERTDIR/tunnel.crt" ] || [ ! -f "$CERTDIR/tunnel.key" ]; then
         -subj "/CN=${VPS_IP:-wyrm-ng}" \
         ${VPS_IP:+-addext "subjectAltName=IP:${VPS_IP}"}
 fi
+# The gateway container runs as a non-root user (uid 10001), so it must be able
+# to read the key. openssl creates it mode 0600 owned by root; relax it (this is
+# a local self-signed dev key). Run every time so an already-present key from an
+# earlier run is fixed too — otherwise the gateway crash-loops with
+# "open /certs/tunnel.key: permission denied".
+chmod 0644 "$CERTDIR/tunnel.crt" "$CERTDIR/tunnel.key" 2>/dev/null || true
 
 # --- 3. Build and start ------------------------------------------------------
 echo ">> Building and starting containers (first run compiles images; be patient)..."
