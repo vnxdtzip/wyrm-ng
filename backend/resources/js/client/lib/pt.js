@@ -115,6 +115,8 @@ export const PT = {
 
     // ── Landing (minimal) ─────────────────────────────────────────
     'Private Premium Residential Proxy': 'Proxy residencial premium privado',
+    'Residential egress worldwide. A key is all you need — no email, no name.':
+        'Saída residencial no mundo inteiro. Basta uma chave — sem e-mail, sem nome.',
 
     // ── Register ──────────────────────────────────────────────────
     'New account': 'Nova conta',
