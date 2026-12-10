@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DeviceActionController;
 use App\Http\Controllers\Api\Admin\DeviceController;
 use App\Http\Controllers\Api\Admin\DeviceHistoryController;
+use App\Http\Controllers\Api\Admin\LiveActivityController;
 use App\Http\Controllers\Api\Admin\ProxyAccountActionController;
 use App\Http\Controllers\Api\Admin\ProxyAccountController;
 use App\Http\Controllers\Api\Admin\ProxyAccountHistoryController;
@@ -61,6 +62,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('proxy-accounts/{proxyAccount}/audit', [ProxyAccountHistoryController::class, 'audit']);
             Route::get('proxy-sessions', [ProxySessionController::class, 'index']);
             Route::get('proxy-sessions/summary', [ProxySessionController::class, 'summary']);
+            Route::get('activity/live', LiveActivityController::class);
             Route::get('proxy/usage', [TrafficUsageController::class, 'index']);
 
             // Write access: OPERATOR and ADMIN
