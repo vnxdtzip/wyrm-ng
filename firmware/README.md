@@ -1,7 +1,10 @@
 # Agent firmware — ESP32-S3
 
-Phase 1 of the specification: automatic identification, Wi-Fi configuration, auto-join, heartbeat, collection of
-SSID/BSSID/local IP/uptime, and individual authentication. Contract with the backend: [`docs/DEVICE-API.md`](../docs/DEVICE-API.md).
+Automatic identification, Wi-Fi configuration, auto-join, heartbeat, collection of
+SSID/BSSID/local IP/uptime, and individual authentication. It also assigns itself a random
+locally-administered MAC on boot and reports its own public (egress) IP to the backend — fetched
+through its own connection, so the panel shows the real residential IP rather than the request's
+origin. Contract with the backend: [`docs/DEVICE-API.md`](../docs/DEVICE-API.md).
 
 It uses no external libraries: only the Arduino-ESP32 3.3.x core (ESP-IDF 5.5) and the cJSON that ships with the IDF.
 
@@ -45,6 +48,7 @@ copy include\local_config.example.h include\local_config.h
 | `RG_LOCAL_WIFI_SSID` / `RG_LOCAL_WIFI_PASSWORD` | Fixed Wi-Fi network (connects without the portal; empty password = open network) |
 | `RG_LOCAL_ENROLL_KEY` | Fleet key, equal to the backend's `RG_DEVICE_ENROLL_KEY`. Required in the development build (or use the `RG_ENROLL_KEY` variable) |
 | `RG_RANDOMIZE_MAC` | `1` uses a random *locally-administered* MAC; `0` uses the factory MAC |
+| `RG_TLS_INSECURE` | `1` (dev builds only) accepts any TLS certificate, so the agent reaches an HTTPS backend without pasting a CA. Never use in production |
 
 Whatever is commented out reverts to the default behavior (portal for Wi-Fi, URL from `platformio.ini`).
 The SSID and password defined here are applied in memory on each boot and are **not** written to NVS.

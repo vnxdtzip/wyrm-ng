@@ -69,7 +69,7 @@ A Vue 3 application in `resources/js`, served by Laravel at `/admin` and fed by 
 - **Session-based login** (HttpOnly cookie + CSRF, Sanctum SPA mode): no token lives in JavaScript.
 - **Screens:** dashboard (devices by state, whether auto-enrollment is on, recent events),
   devices (they appear on their own; filters and search), device detail (all fields from spec §4, administrative
-  actions, events, and IP history), and map (OpenStreetMap, position from the public IP).
+  actions, events, and IP history), and map (self-hosted 2D/3D world map with a live threat-map view).
 - **Proxy accounts (Phase 4):** each account is a **data allowance in GB** (upload + download), with no time-based
   validity. When the allowance runs out, the sessions are terminated and the account becomes `LIMIT_REACHED` ("Exhausted") for good:
   nothing reactivates it, it can only be deleted. Screens: clients, a list with usage and remaining balance, generation by specific
@@ -77,11 +77,13 @@ A Vue 3 application in `resources/js`, served by Laravel at `/admin` and fed by 
   auditing, and the actions suspend, reactivate, new credentials, terminate sessions, cancel, and delete.
 - **Updates:** the screens query the API every 5–15 s (the "Live" indicator at the top shows the last
   update). WebSocket is left for a later phase.
-- **Modules of the upcoming phases** (sessions, traffic usage, firmware, logs, settings)
-  appear in the menu with their planned phase.
+- **Sessions and traffic usage** screens are live; firmware, logs and settings appear in the menu
+  marked "coming soon".
 - **State colors:** validated for color blindness and always accompanied by an icon and a label.
 
-The map loads the OpenStreetMap tiles from the browser of whoever opens the panel.
+The map is self-hosted — no external tile service. A bundled world TopoJSON is drawn with `d3-geo`
+on a `<canvas>` (flat 2D and a drag-to-rotate 3D globe); the live view polls `/api/v1/admin/activity/live`
+every ~2 s and animates an arc from each device to the destination country of each new request.
 
 ## Commands
 
@@ -166,7 +168,9 @@ non-revoked `proxy_accounts` row. There is no payment: the operator grants the a
 | `RG_HEARTBEAT_INTERVAL` | 30 | Interval (s) sent to new devices |
 | `RG_OFFLINE_AFTER_MISSED` | 3 | Missed heartbeats until `OFFLINE` |
 | `RG_DEVICE_MAX_SESSIONS` | 8 | Default concurrent sessions per device |
-| `RG_GEOIP_CITY_DB` · `RG_GEOIP_ASN_DB` | empty | MaxMind GeoLite2 `.mmdb` files (offline geolocation) |
+| `RG_GEOIP_API_URL` | wp-statistics geo (`https://geo.wp-statistics.com/{ip}?format=json`) | Free, no-signup, no-rate-limit geolocation service. `{ip}` is substituted; empty disables lookups |
+| `RG_GEOIP_API_TIMEOUT` · `RG_GEOIP_CACHE_TTL` | 5 · 86400 | Per-request timeout (s) and per-IP cache TTL (s) |
+| `RG_GEOIP_CITY_DB` · `RG_GEOIP_ASN_DB` | empty | Optional MaxMind GeoLite2 `.mmdb` files; take priority over the API and add ASN/operator |
 | `SANCTUM_TOKEN_EXPIRATION` | 720 | Validity (min) of the panel token |
 | `RG_PROXY_PASSWORD_LENGTH` | 24 | Length of the generated password for proxy accounts (16 to 64) |
 | `RG_PROXY_BCRYPT_ROUNDS` | 10 | bcrypt cost for proxy account passwords |
@@ -177,8 +181,11 @@ non-revoked `proxy_accounts` row. There is no payment: the operator grants the a
 | `RG_CLIENT_MIN_GB` · `RG_CLIENT_MAX_GB` | 5 · 2000 | GB bounds for the allowance a client may request for a proxy |
 | `TRUSTED_PROXIES` | empty | Proxies whose `X-Forwarded-For` is trusted. Leave empty with nginx + FastCGI |
 
-Geolocation uses MaxMind's free GeoLite2 databases (free account at maxmind.com). Without them, the public
-IP is recorded without a location.
+Geolocation runs server-side from the device's public (egress) IP and feeds the device location and
+the live map. By default it uses a free, no-signup, no-rate-limit HTTP service (wp-statistics geo);
+optional offline MaxMind GeoLite2 `.mmdb` files take priority when present and add ASN/operator data.
+Lookups run only when an IP changes and are cached per IP. `php artisan rg:geo-refresh` backfills
+existing devices after changing the source.
 
 The contract between the backend and the proxy gateway (login validation, device selection, control
 channel on Redis, and what the gateway writes) is in [`docs/PROXY-ACCOUNTS.md`](../docs/PROXY-ACCOUNTS.md).
