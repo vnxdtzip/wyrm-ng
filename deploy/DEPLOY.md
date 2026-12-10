@@ -120,12 +120,50 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env down
 # add -v to also delete the database and Redis volumes (irreversible)
 ```
 
+## HTTPS with Cloudflare (panel + API on a domain)
+
+The stack serves plain HTTP; Cloudflare terminates TLS for your domain and
+forwards to the origin over HTTP.
+
+1. **DNS**: add an `A` record `panel.yourdomain.com -> SERVER_IP`, **Proxied**
+   (orange cloud).
+2. **SSL/TLS mode** (Cloudflare dashboard → SSL/TLS → Overview): `Flexible`
+   (Cloudflare → origin over HTTP:80). For an encrypted origin hop, instead
+   install a free **Cloudflare Origin Certificate** on the server and use
+   `Full (strict)` — that needs nginx to listen `443 ssl`, which this compose
+   does not do out of the box.
+3. **deploy/.env**:
+   ```sh
+   HTTP_PORT=80                              # origin HTTP; Cloudflare owns 443
+   APP_URL=https://panel.yourdomain.com
+   SANCTUM_STATEFUL_DOMAINS=panel.yourdomain.com
+   TRUSTED_PROXIES=*                         # see the warning below
+   SESSION_SECURE_COOKIE=true
+   ```
+   Then `docker compose ... up -d` (no rebuild needed for an env change:
+   `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d`).
+4. **Lock origin port 80 to Cloudflare.** `TRUSTED_PROXIES=*` trusts any
+   client's `X-Forwarded-*`, so anyone who reaches the origin IP directly could
+   spoof the client IP. Restrict inbound port 80 to
+   [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) in your firewall,
+   or set `TRUSTED_PROXIES` to those ranges instead of `*`.
+
+Notes:
+- **Devices and proxy ports are not behind Cloudflare.** The ESP32 tunnel
+  (`7443`) and the proxy ports (`8443`/`1080`) are raw TCP — Cloudflare's free
+  plan does not proxy them. Point devices at the server **IP** directly
+  (`RG_LOCAL_API_URL=http://SERVER_IP`, `RG_LOCAL_GATEWAY_HOST=SERVER_IP`), and
+  keep `RG_GATEWAY_PUBLIC_HOST=SERVER_IP`.
+- To hide the origin IP and keep the hop encrypted without opening inbound
+  ports, use **Cloudflare Tunnel** (`cloudflared`) for the panel/API instead of
+  a proxied A record.
+
 ## Going to production (don't leave the HTTP test exposed)
 
-- **Domain + TLS**: put a reverse proxy with a real certificate (Let's Encrypt,
-  or Cloudflare) in front of the panel/API, and use a valid certificate for the
-  gateway tunnel on `RG_GATEWAY_PUBLIC_HOST` instead of the self-signed one in
-  `deploy/gateway-certs/`.
+- **Domain + TLS**: see the Cloudflare section above, or put another reverse
+  proxy with a real certificate (Let's Encrypt) in front. For the gateway tunnel
+  use a valid certificate on `RG_GATEWAY_PUBLIC_HOST` instead of the self-signed
+  one in `deploy/gateway-certs/`.
 - **Production firmware**: build `esp32s3-prod`, which only connects over HTTPS
   and verifies the certificate (the dev build skips verification).
 - **DDoS**: the request-forwarding API (`:8090`) is a single HTTP endpoint and

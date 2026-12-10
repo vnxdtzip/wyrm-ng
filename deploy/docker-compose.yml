@@ -27,6 +27,12 @@ x-backend: &backend
     # Hosts allowed to use the panel's session (Sanctum SPA). Must include the
     # address the panel is opened from, or login fails with a 419/401.
     SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:-}
+    # Reverse proxy in front (Cloudflare, nginx, load balancer): list its
+    # address(es) or "*" so X-Forwarded-For/Proto are honoured — the backend
+    # then knows the request is HTTPS and reads the real client IP.
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    # Mark the session cookie Secure when served over HTTPS (behind TLS proxy).
+    SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-}
     # Fleet enrollment key (>= 32 chars). The firmware carries the same value;
     # without it, automatic enrollment is disabled and no device can register.
     RG_DEVICE_ENROLL_KEY: ${RG_DEVICE_ENROLL_KEY:?set RG_DEVICE_ENROLL_KEY in deploy/.env}
