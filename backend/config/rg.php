@@ -99,6 +99,17 @@ return [
         'city_database' => env('RG_GEOIP_CITY_DB'),
         'asn_database' => env('RG_GEOIP_ASN_DB'),
         'locales' => ['pt-BR', 'en'],
+
+        // When no offline database above is present, look IPs up through a free,
+        // no-signup HTTP service. Queried only when a device's public IP changes,
+        // and cached per IP, so the service is hit rarely. The IP is sent to a
+        // third party (unlike the offline databases). Set the URL empty to
+        // disable (locations are then left blank). {ip} is replaced with the
+        // address. ipwho.is returns country_code/region/city/latitude/longitude
+        // and connection.org (ASN).
+        'api_url' => env('RG_GEOIP_API_URL', 'https://ipwho.is/{ip}'),
+        'api_timeout' => (int) env('RG_GEOIP_API_TIMEOUT', 3),
+        'cache_ttl' => (int) env('RG_GEOIP_CACHE_TTL', 86400),
     ],
 
 ];

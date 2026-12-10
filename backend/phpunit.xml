@@ -23,6 +23,7 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="RG_PROXY_BCRYPT_ROUNDS" value="4"/>
         <env name="RG_GATEWAY_CONTROL" value="null"/>
+        <env name="RG_GEOIP_API_URL" value=""/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

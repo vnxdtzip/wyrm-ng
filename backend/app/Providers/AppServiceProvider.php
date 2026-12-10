@@ -6,6 +6,7 @@ use App\Services\Gateway\GatewayControl;
 use App\Services\Gateway\LogGatewayControl;
 use App\Services\Gateway\NullGatewayControl;
 use App\Services\Gateway\RedisGatewayControl;
+use App\Services\Geo\ApiGeoLocator;
 use App\Services\Geo\GeoLocator;
 use App\Services\Geo\MaxMindGeoLocator;
 use App\Services\Geo\NullGeoLocator;
@@ -23,9 +24,20 @@ class AppServiceProvider extends ServiceProvider
             $city = $existing(config('rg.geoip.city_database'));
             $asn = $existing(config('rg.geoip.asn_database'));
 
-            return $city === null && $asn === null
-                ? new NullGeoLocator
-                : new MaxMindGeoLocator($city, $asn, config('rg.geoip.locales', ['en']));
+            if ($city !== null || $asn !== null) {
+                return new MaxMindGeoLocator($city, $asn, config('rg.geoip.locales', ['en']));
+            }
+
+            $apiUrl = (string) config('rg.geoip.api_url', '');
+            if ($apiUrl !== '') {
+                return new ApiGeoLocator(
+                    $apiUrl,
+                    (int) config('rg.geoip.api_timeout', 3),
+                    (int) config('rg.geoip.cache_ttl', 86400),
+                );
+            }
+
+            return new NullGeoLocator;
         });
 
         $this->app->singleton(GatewayControl::class, fn (): GatewayControl => match (config('rg.gateway.control_driver')) {
