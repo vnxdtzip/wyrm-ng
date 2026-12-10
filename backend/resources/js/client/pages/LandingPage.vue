@@ -6,13 +6,17 @@ import LangToggle from '../components/LangToggle.vue';
 import { t } from '../lib/i18n';
 import GeoCanvas from '@/components/GeoCanvas.vue';
 
-// Decorative only — no real traffic. A rotating globe fires arcs from a few
-// hubs out to cities worldwide, to read as "requests going everywhere".
+// Decorative only — no real traffic. The egress is residential and in Brazil,
+// so every arc leaves from a Brazilian city out to destinations worldwide.
 const HUBS = [
     [-46.63, -23.55], // São Paulo
-    [8.68, 50.11], // Frankfurt
-    [103.82, 1.35], // Singapore
-    [-74.0, 40.71], // New York
+    [-43.2, -22.9], // Rio de Janeiro
+    [-47.93, -15.78], // Brasília
+    [-38.5, -12.97], // Salvador
+    [-51.23, -30.03], // Porto Alegre
+    [-38.52, -3.73], // Fortaleza
+    [-60.02, -3.1], // Manaus
+    [-34.88, -8.05], // Recife
 ];
 const CITIES = [
     [-0.13, 51.5], [139.69, 35.68], [151.21, -33.87], [-118.24, 34.05], [72.88, 19.08],
@@ -64,7 +68,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                 <div class="mx-auto w-full max-w-md text-center lg:mx-0 lg:text-left">
                     <p class="text-xs tracking-[0.35em] text-slate-500 uppercase">{{ t('Private Premium Residential Proxy') }}</p>
                     <h1 class="mt-4 text-6xl font-bold tracking-tight text-slate-950">WYRM<span class="text-accent">-NG</span></h1>
-                    <p class="mt-4 text-sm leading-relaxed text-slate-500">{{ t('Residential egress worldwide. A key is all you need — no email, no name.') }}</p>
+                    <p class="mt-4 text-sm leading-relaxed text-slate-500">{{ t('Your traffic leaves from real residential homes across Brazil. A key is all you need — no email, no name.') }}</p>
 
                     <div class="mt-10 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
                         <RouterLink :to="{ name: 'register' }" class="btn-primary flex-1 justify-center py-3 text-base">
@@ -79,7 +83,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                 <!-- Right: decorative 3D globe -->
                 <div class="order-first lg:order-none">
                     <div class="relative mx-auto aspect-square w-full max-w-md lg:max-w-lg">
-                        <GeoCanvas ref="geo" mode="3d" :markers="markers" />
+                        <GeoCanvas ref="geo" mode="3d" :markers="markers" :rotate="[52, 10]" />
                     </div>
                 </div>
             </div>

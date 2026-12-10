@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { Globe, Map as MapIcon, MapPinOff, Radio } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Globe, Map as MapIcon, MapPinOff, Radio } from 'lucide-vue-next';
 import GeoCanvas from '@/components/GeoCanvas.vue';
 import { api, fetchAll } from '@/lib/api';
 import { now, usePolling } from '@/lib/live';
@@ -12,7 +12,28 @@ const geo = ref(null);
 const mode = ref('2d');
 const devices = ref([]);
 const feed = ref([]); // recent live requests (newest first)
-let cursor = null;
+
+// Persist the feed cursor across reloads: on F5 we resume from the last moment
+// already seen instead of replaying (and re-animating) requests shown before.
+const CURSOR_KEY = 'wyrm_map_cursor';
+const loadCursor = () => {
+    try {
+        const v = localStorage.getItem(CURSOR_KEY);
+        return v && !Number.isNaN(Date.parse(v)) ? v : null;
+    } catch {
+        return null;
+    }
+};
+let cursor = loadCursor();
+
+// Pagination for the (potentially long) live-request log.
+const PAGE_SIZE = 8;
+const feedPage = ref(1);
+const totalPages = computed(() => Math.max(1, Math.ceil(feed.value.length / PAGE_SIZE)));
+const pagedFeed = computed(() => feed.value.slice((feedPage.value - 1) * PAGE_SIZE, feedPage.value * PAGE_SIZE));
+watch(totalPages, (n) => {
+    if (feedPage.value > n) feedPage.value = n;
+});
 
 const statusColor = (s) => DEVICE_STATUS[s]?.color ?? '#8c8c98';
 const hasCoords = (lat, lon) => lat !== null && lat !== undefined && lon !== null && lon !== undefined;
@@ -44,6 +65,11 @@ usePolling(async () => {
     const res = await api('/activity/live', { query: cursor ? { since: cursor } : {} });
     const payload = res?.data ?? {};
     cursor = payload.server_time ?? cursor;
+    try {
+        if (cursor) localStorage.setItem(CURSOR_KEY, cursor);
+    } catch {
+        /* ignore storage errors */
+    }
 
     for (const e of payload.events ?? []) {
         if (!e.origin || !hasCoords(e.dest?.lat, e.dest?.lon)) continue;
@@ -115,11 +141,14 @@ const ago = (ts) => {
             </div>
 
             <div class="card p-4">
-                <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <Radio class="size-4 text-emerald-400" /> Live requests
-                </h2>
+                <div class="mb-3 flex items-center gap-2">
+                    <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                        <Radio class="size-4 text-emerald-400" /> Live requests
+                    </h2>
+                    <span v-if="feed.length" class="num ml-auto text-xs text-slate-500">{{ feed.length }}</span>
+                </div>
                 <ul v-if="feed.length" class="space-y-1.5 text-xs">
-                    <li v-for="e in feed" :key="e.id" class="flex items-center gap-2">
+                    <li v-for="e in pagedFeed" :key="e.id" class="flex items-center gap-2">
                         <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: e.color }" />
                         <span class="flex-1 truncate text-slate-700">{{ e.device }} <span class="text-slate-500">→</span> {{ e.host }}</span>
                         <span class="num shrink-0 text-slate-500">{{ e.country || '—' }}</span>
@@ -127,6 +156,15 @@ const ago = (ts) => {
                     </li>
                 </ul>
                 <p v-else class="text-xs text-slate-500">Waiting for traffic… arcs appear here as requests leave the devices.</p>
+                <div v-if="totalPages > 1" class="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs text-slate-500">
+                    <button class="flex items-center gap-1 hover:text-slate-900 disabled:opacity-40 disabled:hover:text-slate-500" :disabled="feedPage <= 1" @click="feedPage--">
+                        <ChevronLeft class="size-3.5" /> Prev
+                    </button>
+                    <span class="num">{{ feedPage }} / {{ totalPages }}</span>
+                    <button class="flex items-center gap-1 hover:text-slate-900 disabled:opacity-40 disabled:hover:text-slate-500" :disabled="feedPage >= totalPages" @click="feedPage++">
+                        Next <ChevronRight class="size-3.5" />
+                    </button>
+                </div>
             </div>
 
             <div v-if="unplaced.length" class="card p-4">

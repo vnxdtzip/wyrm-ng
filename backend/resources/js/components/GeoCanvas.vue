@@ -12,6 +12,7 @@ import world from 'world-atlas/countries-110m.json';
 const props = defineProps({
     mode: { type: String, default: '2d' }, // '2d' | '3d'
     markers: { type: Array, default: () => [] }, // [{ id, lat, lon, color, label }]
+    rotate: { type: Array, default: () => [20, -12] }, // initial [lambda, phi] for the 3D globe
 });
 const emit = defineEmits(['select']);
 
@@ -43,8 +44,8 @@ let height = 0;
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 // Rotation state (3D)
-let lambda = 20; // spin
-let phi = -12; // tilt
+let lambda = props.rotate[0]; // spin
+let phi = props.rotate[1]; // tilt
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
