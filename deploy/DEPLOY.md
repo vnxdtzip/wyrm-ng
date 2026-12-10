@@ -107,29 +107,21 @@ The device enrolls itself and appears in the panel under **Devices**.
 
 The map places each device at the location of its public (egress) IP, and the
 live view draws an arc from the device to each request's destination country.
-Both need IP → location lookups:
+Both need IP → location lookups.
 
-- **Default, zero setup:** a free HTTP service (ipwho.is) is used automatically.
-  Fine for low/medium volume; it is rate-limited, so it is not ideal for the
-  per-request destination lookups of a busy threat map.
-- **Recommended for the threat map:** the offline MaxMind GeoLite2 databases —
-  no rate limit, faster, and the IP never leaves the server. Download them with
-  a free license key and point the backend at them:
+**Default, zero setup:** a free, no-signup, no-rate-limit HTTP service
+(wp-statistics geo) is used automatically — country, region, city and
+coordinates. Nothing to configure. The IP is sent to that third party, and the
+service exposes no ASN/organisation, so the operator column stays blank.
 
-  ```sh
-  # free signup + key: https://www.maxmind.com/en/geolite2/signup
-  MAXMIND_LICENSE_KEY=xxxxxxxx bash deploy/fetch-geoip.sh
-  # then in deploy/.env:
-  #   RG_GEOIP_CITY_DB=/geoip/GeoLite2-City.mmdb
-  #   RG_GEOIP_ASN_DB=/geoip/GeoLite2-ASN.mmdb
-  docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
-  ```
-
-  The files live in `deploy/geoip/` (git-ignored) and are mounted read-only at
-  `/geoip`. When present they take priority over the HTTP service. Re-run the
-  script periodically (e.g. weekly) to keep them fresh. A device whose location
-  was already resolved does not re-resolve until its IP changes — run
-  `php artisan rg:geo-refresh` once after enabling the databases.
+- To change or disable it, set `RG_GEOIP_API_URL` in `deploy/.env` (empty
+  disables all lookups; `{ip}` is substituted into the URL).
+- A device whose location was already resolved does not re-resolve until its IP
+  changes — run `php artisan rg:geo-refresh` once to backfill existing devices.
+- Fully offline instead (no third party, adds ASN): drop MaxMind GeoLite2
+  `.mmdb` files on the server, mount them into the backend container, and set
+  `RG_GEOIP_CITY_DB` / `RG_GEOIP_ASN_DB` — those take priority over the HTTP
+  service when present.
 
 ## Updating the deployment later
 

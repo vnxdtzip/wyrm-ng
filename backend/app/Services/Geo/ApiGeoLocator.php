@@ -7,13 +7,19 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Looks a public IP up through a free, no-signup HTTP geolocation service
- * (ipwho.is by default). Used when no offline GeoLite2 database is configured.
+ * Looks a public IP up through a free, no-signup, no-rate-limit HTTP
+ * geolocation service (wp-statistics geo by default). Used when no offline
+ * GeoLite2 database is configured.
  *
  * The lookup runs only when a device's public IP changes, and each IP is cached,
  * so the external service is queried rarely. Unlike the offline locator, the IP
  * is sent to a third party. Never throws (interface contract): any failure or
  * timeout yields GeoLocation::unknown(), so a heartbeat is never blocked.
+ *
+ * The parser is tolerant of several common shapes: it reads country_code (or
+ * country), region (or region_name), city, latitude (or lat), longitude (or
+ * lon), and an organisation from connection.org/isp or org when present. The
+ * default service exposes no ASN/organisation, so that field is left null.
  */
 final class ApiGeoLocator implements GeoLocator
 {
@@ -62,7 +68,9 @@ final class ApiGeoLocator implements GeoLocator
             }
 
             $data = $response->json();
-            // ipwho.is reports failures with success=false on an HTTP 200.
+            // wp-statistics geo signals "not found" with an HTTP 404 (handled
+            // above); some services (e.g. ipwho.is) instead return success=false
+            // on an HTTP 200, so guard that too.
             if (! is_array($data) || ($data['success'] ?? true) === false) {
                 return GeoLocation::unknown();
             }

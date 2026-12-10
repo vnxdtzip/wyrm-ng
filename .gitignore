@@ -28,6 +28,3 @@ backend/database/*.sqlite-wal
 .DS_Store
 Thumbs.db
 .idea/
-
-# GeoLite2 databases (downloaded on the server via deploy/fetch-geoip.sh)
-deploy/geoip/*.mmdb

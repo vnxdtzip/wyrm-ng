@@ -101,13 +101,14 @@ return [
         'locales' => ['pt-BR', 'en'],
 
         // When no offline database above is present, look IPs up through a free,
-        // no-signup HTTP service. Queried only when a device's public IP changes,
-        // and cached per IP, so the service is hit rarely. The IP is sent to a
-        // third party (unlike the offline databases). Set the URL empty to
-        // disable (locations are then left blank). {ip} is replaced with the
-        // address. ipwho.is returns country_code/region/city/latitude/longitude
-        // and connection.org (ASN).
-        'api_url' => env('RG_GEOIP_API_URL', 'https://ipwho.is/{ip}'),
+        // no-signup, no-rate-limit HTTP service. Queried only when a device's
+        // public IP changes, and cached per IP, so the service is hit rarely.
+        // The IP is sent to a third party (unlike the offline databases). Set
+        // the URL empty to disable (locations are then left blank). {ip} is
+        // replaced with the address. The default (wp-statistics geo) returns
+        // country_code/region/city/latitude/longitude but NO ASN/organisation,
+        // so the operator column stays blank with it.
+        'api_url' => env('RG_GEOIP_API_URL', 'https://geo.wp-statistics.com/{ip}?format=json'),
         'api_timeout' => (int) env('RG_GEOIP_API_TIMEOUT', 5),
         'cache_ttl' => (int) env('RG_GEOIP_CACHE_TTL', 86400),
     ],

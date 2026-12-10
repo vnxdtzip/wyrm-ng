@@ -57,12 +57,6 @@ x-backend: &backend
     RG_GATEWAY_FETCH_PORT: ${RG_GATEWAY_FETCH_PORT:-8090}
     RG_GATEWAY_FETCH_URL: ${RG_GATEWAY_FETCH_URL:-}
     RG_PROXY_PASSWORD_LENGTH: ${RG_PROXY_PASSWORD_LENGTH:-24}
-  volumes:
-    # Offline GeoLite2 databases (optional). Drop GeoLite2-City.mmdb and
-    # GeoLite2-ASN.mmdb in deploy/geoip/ and point RG_GEOIP_CITY_DB /
-    # RG_GEOIP_ASN_DB at /geoip/... in deploy/.env to geolocate device and
-    # destination IPs fully offline (no rate limits). Empty dir = harmless.
-    - ./geoip:/geoip:ro
   depends_on:
     postgres:
       condition: service_healthy
