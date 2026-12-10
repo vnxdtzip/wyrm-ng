@@ -145,8 +145,17 @@ forwards to the origin over HTTP.
 4. **Lock origin port 80 to Cloudflare.** `TRUSTED_PROXIES=*` trusts any
    client's `X-Forwarded-*`, so anyone who reaches the origin IP directly could
    spoof the client IP. Restrict inbound port 80 to
-   [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) in your firewall,
-   or set `TRUSTED_PROXIES` to those ranges instead of `*`.
+   [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) with the helper:
+   ```sh
+   sudo bash deploy/cloudflare-nftables.sh install   # apply now + daily refresh + on boot
+   # or one-off:  sudo bash deploy/cloudflare-nftables.sh apply
+   #   status:    sudo bash deploy/cloudflare-nftables.sh status
+   #   undo:      sudo bash deploy/cloudflare-nftables.sh remove
+   ```
+   It allowlists only tcp/80 (override with `WEB_PORTS=...`) on the public
+   interface, leaving SSH, the gateway ports (7443/8443/1080/8090) and container
+   traffic open. It filters the `forward` hook because the stack is in Docker —
+   a plain `input`-hook ruleset does not filter Docker-published ports.
 
 Notes:
 - **Devices and proxy ports are not behind Cloudflare.** The ESP32 tunnel
