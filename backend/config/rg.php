@@ -108,7 +108,7 @@ return [
         // address. ipwho.is returns country_code/region/city/latitude/longitude
         // and connection.org (ASN).
         'api_url' => env('RG_GEOIP_API_URL', 'https://ipwho.is/{ip}'),
-        'api_timeout' => (int) env('RG_GEOIP_API_TIMEOUT', 3),
+        'api_timeout' => (int) env('RG_GEOIP_API_TIMEOUT', 5),
         'cache_ttl' => (int) env('RG_GEOIP_CACHE_TTL', 86400),
     ],
 
