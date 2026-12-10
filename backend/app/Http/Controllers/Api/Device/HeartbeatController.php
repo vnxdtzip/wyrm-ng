@@ -23,8 +23,23 @@ class HeartbeatController extends Controller
             return response()->json(['error' => 'device_blocked'], 403);
         }
 
-        // request->ip() honours TRUSTED_PROXIES only (see bootstrap/app.php).
-        $device = $heartbeats->record($device, $request->validated(), (string) $request->ip());
+        $data = $request->validated();
+
+        // Prefer the egress IP the device reported (it queried an IP-echo
+        // service through its own link), but only when it is a global/public
+        // address; otherwise fall back to the request source, which honours
+        // TRUSTED_PROXIES (see bootstrap/app.php) and is the CDN edge behind a
+        // reverse proxy such as Cloudflare.
+        $reported = $data['public_ip'] ?? null;
+        $publicIp = ($reported !== null && filter_var(
+            $reported,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+        ) !== false)
+            ? $reported
+            : (string) $request->ip();
+
+        $device = $heartbeats->record($device, $data, $publicIp);
 
         return response()->json([
             'status' => $device->status->value,

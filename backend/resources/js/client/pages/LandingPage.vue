@@ -18,7 +18,7 @@ import { t } from '../lib/i18n';
         <!-- Center: the two actions, nothing else -->
         <main class="flex flex-1 items-center justify-center px-6">
             <div class="w-full max-w-sm text-center">
-                <p class="text-xs tracking-[0.35em] text-slate-500 uppercase">{{ t('Residential proxy API') }}</p>
+                <p class="text-xs tracking-[0.35em] text-slate-500 uppercase">{{ t('Private Premium Residential Proxy') }}</p>
                 <h1 class="mt-4 text-5xl font-bold tracking-tight text-slate-950">WYRM<span class="text-accent">-NG</span></h1>
 
                 <div class="mt-10 flex flex-col gap-3">

@@ -42,6 +42,8 @@ uint32_t g_nextActionMs = 0;
 uint32_t g_lastContactMs = 0;
 uint32_t g_heartbeatSeq = 0;
 String g_serverStatus;
+String g_egressIp;
+uint32_t g_egressFetchedMs = 0;
 
 const char *stateName(State state) {
   switch (state) {
@@ -124,6 +126,19 @@ void doEnroll() {
   }
 }
 
+// Learns the device's own public (egress) IP via RG_EXTERNAL_IP_URL, cached for
+// cfg::kEgressIpTtlMs. Sent in the heartbeat so the panel shows the real exit IP
+// rather than the CDN edge the backend would otherwise record.
+void refreshEgressIp() {
+  if (g_egressIp.length() && (millis() - g_egressFetchedMs) < cfg::kEgressIpTtlMs) return;
+  const String ip = g_api.fetchExternalIp(RG_EXTERNAL_IP_URL);
+  if (ip.length()) {
+    if (ip != g_egressIp) RG_LOGI(kTag, "egress ip: %s", ip.c_str());
+    g_egressIp = ip;
+    g_egressFetchedMs = millis();
+  }
+}
+
 void doHeartbeat() {
   const Settings &s = g_store.get();
   if (!s.isEnrolled()) {
@@ -132,9 +147,11 @@ void doHeartbeat() {
     return;
   }
 
+  refreshEgressIp();
+
   HeartbeatResponse response;
   const ApiResult result =
-      g_api.heartbeat(s.apiUrl, s.deviceSecret, buildHeartbeatPayload(++g_heartbeatSeq), response);
+      g_api.heartbeat(s.apiUrl, s.deviceSecret, buildHeartbeatPayload(++g_heartbeatSeq, g_egressIp), response);
 
   switch (result) {
     case ApiResult::Ok: {

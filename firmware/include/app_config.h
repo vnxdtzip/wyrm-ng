@@ -79,6 +79,14 @@
 #define RG_TLS_INSECURE 0
 #endif
 
+// Service the agent queries to learn its own public (egress) IP, by making a
+// request OUT through its residential link. This is the IP shown in the panel,
+// and it stays correct even when the device API is reached through a CDN such
+// as Cloudflare (where the request source would otherwise be the CDN edge).
+#ifndef RG_EXTERNAL_IP_URL
+#define RG_EXTERNAL_IP_URL "https://myip.wtf/text"
+#endif
+
 // Use a locally-administered random MAC (generated once, persisted in NVS)
 // instead of the factory MAC. The random MAC sets the IEEE "locally administered"
 // bit and clears the multicast bit, so it does not impersonate any vendor.
@@ -124,6 +132,10 @@ constexpr uint32_t kHeartbeatIntervalMinS = 10;
 constexpr uint32_t kHeartbeatIntervalMaxS = 600;
 
 constexpr uint32_t kHttpTimeoutMs = 10000;
+
+// How long a learned public (egress) IP is cached before the agent re-queries
+// RG_EXTERNAL_IP_URL. Residential IPs change rarely; this bounds the lookups.
+constexpr uint32_t kEgressIpTtlMs = 10UL * 60 * 1000;
 
 // Retry policy for enrollment and heartbeat failures.
 constexpr uint32_t kBackoffMinMs = 5000;

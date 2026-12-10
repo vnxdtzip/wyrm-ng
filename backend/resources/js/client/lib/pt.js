@@ -114,7 +114,7 @@ export const PT = {
         'Perdeu a sua chave? Ela não pode ser recuperada — você vai precisar de uma conta nova.',
 
     // ── Landing (minimal) ─────────────────────────────────────────
-    'Residential proxy API': 'API de proxy residencial',
+    'Private Premium Residential Proxy': 'Proxy residencial premium privado',
 
     // ── Register ──────────────────────────────────────────────────
     'New account': 'Nova conta',

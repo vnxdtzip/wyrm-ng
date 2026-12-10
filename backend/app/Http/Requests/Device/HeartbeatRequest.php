@@ -30,6 +30,11 @@ class HeartbeatRequest extends FormRequest
             'firmware_version' => ['nullable', 'string', 'max:32'],
             'reset_reason' => ['nullable', 'string', 'max:32'],
 
+            // The device's own public (egress) IP, learned by querying an
+            // IP-echo service through its link. Preferred over the request
+            // source, which is the CDN edge when the API is behind Cloudflare.
+            'public_ip' => ['nullable', 'ip'],
+
             'wifi' => ['nullable', 'array'],
             'wifi.ssid' => ['nullable', 'string', 'max:64'],
             'wifi.bssid' => ['nullable', 'string', 'regex:/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/'],

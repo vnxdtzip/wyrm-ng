@@ -9,7 +9,7 @@
 
 namespace rg {
 
-String buildHeartbeatPayload(uint32_t seq) {
+String buildHeartbeatPayload(uint32_t seq, const String &egressIp) {
   const DeviceIdentity &id = identity();
   cJSON *root = cJSON_CreateObject();
 
@@ -19,6 +19,13 @@ String buildHeartbeatPayload(uint32_t seq) {
   cJSON_AddNumberToObject(root, "uptime_seconds", static_cast<double>(uptimeSeconds()));
   cJSON_AddStringToObject(root, "firmware_version", RG_FIRMWARE_VERSION);
   cJSON_AddStringToObject(root, "reset_reason", id.resetReason.c_str());
+
+  // Public/egress IP the device learned by querying an IP-echo service through
+  // its own link (see main.cpp). Omitted when unknown, so the backend falls
+  // back to the request source address.
+  if (egressIp.length()) {
+    cJSON_AddStringToObject(root, "public_ip", egressIp.c_str());
+  }
 
   cJSON *wifi = cJSON_AddObjectToObject(root, "wifi");
   cJSON_AddStringToObject(wifi, "ssid", WiFi.SSID().c_str());

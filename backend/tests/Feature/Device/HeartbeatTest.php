@@ -101,6 +101,29 @@ class HeartbeatTest extends TestCase
         $this->assertDatabaseHas('device_ip_history', ['device_id' => $device->id, 'geo_city' => 'Campinas']);
     }
 
+    public function test_a_device_reported_public_ip_is_used_over_the_request_source(): void
+    {
+        $device = Device::factory()->enrolled(self::SECRET)->create();
+
+        $this->heartbeat($device, $this->payload(['public_ip' => '45.167.145.189']))
+            ->assertOk()
+            ->assertJsonPath('public_ip', '45.167.145.189');
+
+        $this->assertSame('45.167.145.189', $device->fresh()->public_ip);
+        $this->assertDatabaseHas('device_ip_history', ['device_id' => $device->id, 'public_ip' => '45.167.145.189']);
+    }
+
+    public function test_a_private_reported_ip_falls_back_to_the_request_source(): void
+    {
+        $device = Device::factory()->enrolled(self::SECRET)->create();
+
+        $this->heartbeat($device, $this->payload(['public_ip' => '192.168.0.50']))
+            ->assertOk()
+            ->assertJsonPath('public_ip', self::IP);
+
+        $this->assertSame(self::IP, $device->fresh()->public_ip);
+    }
+
     public function test_detects_reboot_firmware_and_wifi_changes(): void
     {
         $device = Device::factory()->enrolled(self::SECRET)->create();

@@ -80,10 +80,11 @@ const char *toString(ApiResult result) {
   return "unknown";
 }
 
-bool ApiClient::post(const String &url, const String &body, const String *bearer, HttpReply &reply,
-                     ApiResult &failure) {
-  std::unique_ptr<NetworkClient> client;
-
+// Builds a TLS or plaintext client for url, honouring the build's security
+// policy (RG_TLS_INSECURE, the embedded CA, RG_ALLOW_PLAINTEXT_HTTP). Returns
+// nullptr and sets failure when the scheme is disallowed. Shared by post() and
+// fetchExternalIp().
+static std::unique_ptr<NetworkClient> makeClient(const String &url, ApiResult &failure) {
   if (url.startsWith("https://")) {
     auto secure = std::make_unique<NetworkClientSecure>();
 #if RG_TLS_INSECURE
@@ -93,25 +94,31 @@ bool ApiClient::post(const String &url, const String &body, const String *bearer
     if (strlen(RG_ROOT_CA_PEM) < kMinPemLength) {
       RG_LOGE(kTag, "no root CA configured (include/ca_cert.h); refusing https");
       failure = ApiResult::InsecureRefused;
-      return false;
+      return nullptr;
     }
     secure->setCACert(RG_ROOT_CA_PEM);
 #endif
     secure->setHandshakeTimeout(cfg::kHttpTimeoutMs / 1000);
-    client = std::move(secure);
-  } else if (url.startsWith("http://")) {
+    return secure;
+  }
+  if (url.startsWith("http://")) {
 #if RG_ALLOW_PLAINTEXT_HTTP
-    client = std::make_unique<NetworkClient>();
+    return std::make_unique<NetworkClient>();
 #else
     RG_LOGE(kTag, "plaintext http is not allowed in this build");
     failure = ApiResult::InsecureRefused;
-    return false;
+    return nullptr;
 #endif
-  } else {
-    RG_LOGE(kTag, "unsupported backend URL scheme");
-    failure = ApiResult::InsecureRefused;
-    return false;
   }
+  RG_LOGE(kTag, "unsupported URL scheme");
+  failure = ApiResult::InsecureRefused;
+  return nullptr;
+}
+
+bool ApiClient::post(const String &url, const String &body, const String *bearer, HttpReply &reply,
+                     ApiResult &failure) {
+  std::unique_ptr<NetworkClient> client = makeClient(url, failure);
+  if (!client) return false;
 
   HTTPClient http;
   http.setReuse(false);
@@ -211,6 +218,49 @@ ApiResult ApiClient::heartbeat(const String &baseUrl, const String &deviceSecret
   out.publicIp = jsonString(res.root, "public_ip");
   out.heartbeatIntervalS = jsonUint(res.root, "heartbeat_interval");
   return ApiResult::Ok;
+}
+
+String ApiClient::fetchExternalIp(const String &url) {
+  ApiResult failure = ApiResult::NetworkError;
+  std::unique_ptr<NetworkClient> client = makeClient(url, failure);
+  if (!client) {
+    RG_LOGW(kTag, "egress ip: client setup failed (%s)", toString(failure));
+    return String();
+  }
+
+  HTTPClient http;
+  http.setReuse(false);
+  http.setConnectTimeout(cfg::kHttpTimeoutMs);
+  http.setTimeout(cfg::kHttpTimeoutMs);
+  http.setUserAgent("rg-agent/" RG_FIRMWARE_VERSION);
+  if (!http.begin(*client, url)) {
+    RG_LOGW(kTag, "egress ip: invalid URL");
+    return String();
+  }
+  http.addHeader("Accept", "text/plain");
+
+  const int status = http.GET();
+  if (status != 200) {
+    RG_LOGW(kTag, "egress ip: HTTP %d", status);
+    http.end();
+    return String();
+  }
+  String ip = http.getString();
+  http.end();
+  ip.trim();
+
+  // Keep only a plausible IPv4/IPv6 literal (digits, hex, '.', ':').
+  if (ip.isEmpty() || ip.length() > 45) return String();
+  for (unsigned i = 0; i < ip.length(); ++i) {
+    const char c = ip[i];
+    const bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+                    (c >= 'A' && c <= 'F') || c == '.' || c == ':';
+    if (!ok) {
+      RG_LOGW(kTag, "egress ip: unexpected response");
+      return String();
+    }
+  }
+  return ip;
 }
 
 }  // namespace rg

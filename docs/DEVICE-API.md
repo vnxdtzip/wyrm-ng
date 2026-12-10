@@ -67,6 +67,7 @@ X-Device-Uid: ESP32-A1B2C3D4E5F6
   "uptime_seconds": 1234,
   "firmware_version": "0.1.0",
   "reset_reason": "POWERON",
+  "public_ip": "45.167.145.189",
   "wifi": {
     "ssid": "Casa_A",
     "bssid": "AA:BB:CC:DD:EE:FF",
@@ -89,7 +90,7 @@ X-Device-Uid: ESP32-A1B2C3D4E5F6
 
 - `seq` returns to 1 on each boot. `boot_id` is random per boot. Together, they allow detecting restarts and repeated heartbeats.
 - `uptime_seconds` uses a 64-bit counter (it does not reset at 49 days like `millis()`).
-- The **public IP is not sent by the agent**: the backend uses the request's source IP (honoring only trusted reverse proxies) and, from it, the approximate geolocation.
+- The agent sends `public_ip`: its own egress IP, learned by querying an IP-echo service (`RG_EXTERNAL_IP_URL`, default `https://myip.wtf/text`) out through its link. The backend prefers it when it is a global address — so the panel shows the residential exit IP even when the device API is reached through a CDN such as Cloudflare — and otherwise falls back to the request's source IP (honoring only trusted reverse proxies). The approximate geolocation is derived from whichever IP is used.
 
 ### Responses
 

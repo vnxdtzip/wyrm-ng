@@ -40,6 +40,11 @@ class ApiClient {
   ApiResult heartbeat(const String &baseUrl, const String &deviceSecret, const String &payloadJson,
                       HeartbeatResponse &out);
 
+  // GETs url (an IP-echo service) through the device's own link and returns the
+  // public/egress IP as text, or "" on any failure. Lets the device report its
+  // real exit IP even when the backend is reached through a CDN.
+  String fetchExternalIp(const String &url);
+
  private:
   struct HttpReply {
     int status = 0;
