@@ -19,8 +19,13 @@ class LiveActivityController extends Controller
     /** Never return more than this many events per poll. */
     private const MAX_EVENTS = 300;
 
-    /** Default look-back when the client sends no cursor. */
-    private const DEFAULT_WINDOW_SECONDS = 15;
+    /**
+     * Look-back on the first poll (no cursor): replay the recent requests so the
+     * map shows activity the moment it opens, instead of only brand-new sessions
+     * the viewer happens to catch live. After that the client sends a cursor and
+     * gets only what started since.
+     */
+    private const DEFAULT_WINDOW_SECONDS = 120;
 
     public function __invoke(Request $request, DestinationLocator $destinations): JsonResponse
     {
