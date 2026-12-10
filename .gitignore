@@ -1,0 +1,30 @@
+# Firmware (PlatformIO)
+firmware/.pio/
+firmware/.vscode/
+
+# Gateway (Go)
+gateway/bin/
+
+# Local tools (e.g. composer.phar)
+/tools/
+
+# Secrets and local config
+.env
+*.pem
+*.key
+*.crt
+firmware/include/local_config.h
+
+# Deploy bundle (contains real .env + admin password — never commit)
+wyrm-ng-deploy.tgz
+*.tgz
+
+# Local database with real data
+backend/database/*.sqlite
+backend/database/*.sqlite-shm
+backend/database/*.sqlite-wal
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/

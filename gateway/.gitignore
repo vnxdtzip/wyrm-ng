@@ -1,0 +1,10 @@
+# Build artifacts
+/gateway
+/gateway.exe
+*.exe
+
+# Local TLS material (never commit)
+/certs/
+*.pem
+*.key
+*.crt

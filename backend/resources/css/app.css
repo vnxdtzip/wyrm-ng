@@ -1,0 +1,201 @@
+@import 'tailwindcss';
+
+@source '../js/**/*.{vue,js}';
+@source '../views/**/*.blade.php';
+
+/*
+| Dark "terminal" theme.
+|
+| The whole UI is monospace on a near-black surface with an amber phosphor
+| accent, inspired by skills.sh. Instead of rewriting every template, the neutral
+| `slate` ramp and the `brand` ramp are redefined here so the existing utility
+| classes (text-slate-900, border-slate-200, bg-brand-600, …) remap to the dark
+| palette at once. The ramp runs the usual way — low = dark surface, high = light
+| ink — which fits every `text-slate-*` (ink) and `border-slate-*` (line) usage;
+| the handful of `bg-slate-900` / `bg-white` surfaces are restyled in the
+| templates themselves.
+*/
+@theme {
+    --font-sans: 'Fira Mono', ui-monospace, 'Cascadia Mono', 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    --font-mono: 'Fira Mono', ui-monospace, 'Cascadia Mono', 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+    /* Semantic surfaces & lines (pure black base, lifted panels). */
+    --color-surface: #0a0a0b;
+    --color-elevated: #121215;
+    --color-line: #26262c;
+    --color-line-strong: #363640;
+
+    /* Amber phosphor accent + a terminal green. */
+    --color-accent: #f99c00;
+    --color-accent-strong: #fcbb00;
+    --color-accent-dim: #3a2600;
+    --color-ok: #22d35e;
+
+    /* Neutral ramp, inverted for a dark theme: 50 = darkest, 950 = lightest ink. */
+    --color-slate-50: #0c0c0e;
+    --color-slate-100: #141418;
+    --color-slate-200: #26262c;
+    --color-slate-300: #34343c;
+    --color-slate-400: #72727e;
+    --color-slate-500: #8c8c98;
+    --color-slate-600: #a6a6b2;
+    --color-slate-700: #c3c3cc;
+    --color-slate-800: #dcdce2;
+    --color-slate-900: #ededf1;
+    --color-slate-950: #f7f7f9;
+
+    /* Device / proxy states — brightened for the dark surface (always icon + label too). */
+    --color-st-online: #22d35e;
+    --color-st-connecting: #54a2ff;
+    --color-st-maintenance: #fcbb00;
+    --color-st-provisioning: #ac4bff;
+    --color-st-offline: #ff5a5a;
+    --color-st-error: #ff8a4c;
+    --color-st-blocked: #8c8c98;
+
+    /* Brand ramp → amber, so every bg-brand / text-brand / ring-brand follows. */
+    --color-brand-50: #241800;
+    --color-brand-100: #3a2600;
+    --color-brand-500: #fcbb00;
+    --color-brand-600: #f99c00;
+    --color-brand-700: #e08a00;
+
+    /* Reds for errors on a dark surface. */
+    --color-red-50: #1f0d0e;
+    --color-red-600: #fb2c36;
+    --color-red-700: #ff6568;
+}
+
+@layer base {
+    html {
+        @apply bg-black text-slate-900 antialiased;
+        font-family: var(--font-mono);
+    }
+    body {
+        background:
+            radial-gradient(900px 500px at 85% -10%, rgba(249, 156, 0, 0.06), transparent 60%),
+            #000;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-500;
+    }
+
+    ::selection {
+        background: var(--color-accent);
+        color: #000;
+    }
+
+    code,
+    kbd {
+        font-family: var(--font-mono);
+    }
+
+    /* Thin dark scrollbars. */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #2b2b33 transparent;
+    }
+    *::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    *::-webkit-scrollbar-thumb {
+        background: #2b2b33;
+        border-radius: 0;
+    }
+    *::-webkit-scrollbar-thumb:hover {
+        background: #3a3a44;
+    }
+}
+
+/* Buttons are utilities so they can be composed with @apply (Tailwind v4). */
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium tracking-wide uppercase transition
+        disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+    @apply btn bg-accent text-black hover:bg-accent-strong;
+}
+@utility btn-secondary {
+    @apply btn border border-line-strong bg-transparent text-slate-800 hover:border-accent hover:text-accent;
+}
+@utility btn-danger {
+    @apply btn bg-red-600 text-white hover:brightness-110;
+}
+@utility btn-ghost {
+    @apply btn text-slate-500 hover:bg-elevated hover:text-slate-900;
+}
+@utility btn-sm {
+    @apply px-2.5 py-1.5 text-xs;
+}
+
+@layer components {
+    .card {
+        @apply rounded-md border border-line bg-surface;
+    }
+
+    .input {
+        @apply block w-full rounded-md border border-line-strong bg-black px-3 py-2 text-sm text-slate-900
+            placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-brand-600/30
+            disabled:opacity-60;
+        font-family: var(--font-mono);
+    }
+    select.input {
+        color-scheme: dark;
+    }
+    .label {
+        @apply mb-1 block text-xs font-medium tracking-wide text-slate-500 uppercase;
+    }
+    .field-error {
+        @apply mt-1 text-xs text-red-600;
+    }
+
+    .table {
+        @apply min-w-full divide-y divide-line text-sm;
+    }
+    .table th {
+        @apply bg-black/40 px-4 py-2.5 text-left text-xs font-semibold tracking-wider text-slate-500 uppercase;
+    }
+    .table td {
+        @apply px-4 py-3 align-middle text-slate-700;
+    }
+    .table tbody tr {
+        @apply border-t border-line;
+    }
+    .table tbody tr.clickable {
+        @apply cursor-pointer hover:bg-elevated;
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Terminal section header: "▸ TITLE" in amber, used above panels. */
+    .term-title {
+        @apply flex items-center gap-2 text-xs font-semibold tracking-widest text-accent uppercase;
+    }
+
+    /* ANSI-shadow figlet art (login banner). */
+    .figlet {
+        font-family: var(--font-mono);
+        white-space: pre;
+        line-height: 1;
+        color: var(--color-accent);
+        text-shadow: 0 0 12px rgba(249, 156, 0, 0.35);
+    }
+}
+
+/* Leaflet: darken OSM tiles to fit the theme; leave markers/controls untouched. */
+.leaflet-container {
+    font: inherit;
+    background: #000;
+}
+.leaflet-tile {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.8);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background: #121215;
+    color: #ededf1;
+}
